@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EduQuiet — Live Classroom Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * { 
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    :root {
+      --primary-cyan: #00e1ff;
+      --primary-cyan-dark: #00bcd4;
+      --success-green: #00ff96;
+      --success-green-dark: #00d4aa;
+      --danger-red: #ff3232;
+      --warning-yellow: #ffc800;
+      --bg-dark: #0a0e27;
+      --bg-darker: #020713;
+      --text-primary: #ffffff;
+      --text-secondary: #a2adc2;
+      --card-bg: rgba(255, 255, 255, 0.05);
+      --card-border: rgba(255, 255, 255, 0.1);
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, var(--bg-dark) 0%, #1a1f3a 30%, #0f1419 100%);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      overflow-x: hidden;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: 
+        radial-gradient(circle at 20% 50%, rgba(0, 225, 255, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(0, 255, 150, 0.08) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header {
+      text-align: center;
+      padding: 50px 20px 40px;
+      background: rgba(255, 255, 255, 0.02);
+      backdrop-filter: blur(30px) saturate(180%);
+      -webkit-backdrop-filter: blur(30px) saturate(180%);
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      position: relative;
+      z-index: 1;
+    }
+    
+    h1 {
+      font-weight: 800;
+      font-size: clamp(28px, 5vw, 40px);
+      background: linear-gradient(135deg, var(--primary-cyan) 0%, var(--success-green) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin: 0;
+      letter-spacing: -1px;
+      text-shadow: 0 0 40px rgba(0, 225, 255, 0.3);
+      animation: fadeInDown 0.8s ease-out;
+    }
+    
+    .muted {
+      color: var(--text-secondary);
+      font-size: 15px;
+      margin-top: 10px;
+      font-weight: 400;
+      letter-spacing: 0.2px;
+      animation: fadeInUp 0.8s ease-out 0.2s both;
+    }
+
+    main {
+      max-width: 1400px;
+      margin: 50px auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 32px;
+      padding: 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .card {
+      position: relative;
+      background: var(--card-bg);
+      backdrop-filter: blur(30px) saturate(180%);
+      -webkit-backdrop-filter: blur(30px) saturate(180%);
+      padding: 32px;
+      border-radius: 24px;
+      box-shadow: 
+        0 8px 32px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--card-border);
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow: hidden;
+      animation: fadeInUp 0.6s ease-out both;
+    }
+
+    .card:nth-child(1) { animation-delay: 0.1s; }
+    .card:nth-child(2) { animation-delay: 0.2s; }
+    .card:nth-child(3) { animation-delay: 0.3s; }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary-cyan), var(--success-green));
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      box-shadow: 0 0 20px rgba(0, 225, 255, 0.5);
+    }
+
+    .card::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(0, 225, 255, 0.1) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      pointer-events: none;
+    }
+
+    .card:hover { 
+      transform: translateY(-8px) scale(1.02); 
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 
+        0 20px 60px rgba(0, 188, 212, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      border-color: rgba(0, 225, 255, 0.3);
+    }
+
+    .card:hover::before {
+      opacity: 1;
+    }
+
+    .card:hover::after {
+      opacity: 1;
+    }
+
+    h2 { 
+      font-weight: 700; 
+      margin: 0 0 20px; 
+      color: var(--primary-cyan);
+      font-size: 16px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h2::before {
+      content: '';
+      width: 4px;
+      height: 20px;
+      background: linear-gradient(180deg, var(--primary-cyan), var(--success-green));
+      border-radius: 2px;
+      box-shadow: 0 0 10px rgba(0, 225, 255, 0.5);
+    }
+
+    .value { 
+      font-size: clamp(36px, 5vw, 52px); 
+      font-weight: 800; 
+      margin-top: 12px;
+      background: linear-gradient(135deg, #ffffff 0%, #b8d4f0 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -1px;
+      line-height: 1.2;
+    }
+
+    .graph-container {
+      width: 100%;
+      height: 300px;
+      margin-top: 24px;
+      position: relative;
+      background: linear-gradient(135deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.2) 100%);
+      border-radius: 16px;
+      padding: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 
+        inset 0 2px 4px rgba(0, 0, 0, 0.3),
+        0 4px 12px rgba(0, 0, 0, 0.2);
+      overflow: hidden;
+    }
+
+    .graph-container::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(0, 225, 255, 0.3), transparent);
+    }
+
+    .live-indicator {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, rgba(0, 255, 150, 0.2), rgba(0, 212, 170, 0.15));
+      padding: 8px 16px;
+      border-radius: 24px;
+      border: 1px solid rgba(0, 255, 150, 0.4);
+      z-index: 10;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--success-green);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      box-shadow: 
+        0 4px 12px rgba(0, 255, 150, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(10px);
+    }
+
+    .live-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--success-green);
+      animation: pulse-live 2s infinite;
+      box-shadow: 
+        0 0 12px rgba(0, 255, 150, 0.8),
+        0 0 24px rgba(0, 255, 150, 0.4);
+      position: relative;
+    }
+
+    .live-dot::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: var(--success-green);
+      animation: ripple 2s infinite;
+    }
+
+    @keyframes pulse-live {
+      0%, 100% { 
+        opacity: 1;
+        transform: scale(1);
+      }
+      50% { 
+        opacity: 0.7;
+        transform: scale(1.1);
+      }
+    }
+
+    @keyframes ripple {
+      0% {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 0.8;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(2.5);
+        opacity: 0;
+      }
+    }
+
+    #noiseChart {
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    .status-good { 
+      background: linear-gradient(135deg, rgba(0, 255, 150, 0.12), rgba(0, 212, 170, 0.08)) !important;
+      border-color: rgba(0, 255, 150, 0.4) !important;
+      box-shadow: 
+        0 8px 32px rgba(0, 0, 0, 0.4),
+        0 0 20px rgba(0, 255, 150, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+    }
+    .status-good::before {
+      background: linear-gradient(90deg, var(--success-green), var(--success-green-dark)) !important;
+      opacity: 1 !important;
+      box-shadow: 0 0 20px rgba(0, 255, 150, 0.6) !important;
+    }
+
+    .status-alert { 
+      background: linear-gradient(135deg, rgba(255, 50, 50, 0.18), rgba(255, 80, 80, 0.12)) !important;
+      border-color: rgba(255, 50, 50, 0.5) !important;
+      box-shadow: 
+        0 8px 32px rgba(0, 0, 0, 0.4),
+        0 0 20px rgba(255, 50, 50, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+      animation: alertPulse 2s ease-in-out infinite;
+    }
+    .status-alert::before {
+      background: linear-gradient(90deg, var(--danger-red), #ff5050) !important;
+      opacity: 1 !important;
+      box-shadow: 0 0 20px rgba(255, 50, 50, 0.8) !important;
+    }
+
+    @keyframes alertPulse {
+      0%, 100% {
+        box-shadow: 
+          0 8px 32px rgba(0, 0, 0, 0.4),
+          0 0 20px rgba(255, 50, 50, 0.2),
+          inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      }
+      50% {
+        box-shadow: 
+          0 8px 32px rgba(0, 0, 0, 0.4),
+          0 0 30px rgba(255, 50, 50, 0.4),
+          inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      }
+    }
+
+    .status-warn { 
+      background: linear-gradient(135deg, rgba(255, 200, 0, 0.12), rgba(255, 170, 0, 0.08)) !important;
+      border-color: rgba(255, 200, 0, 0.4) !important;
+      box-shadow: 
+        0 8px 32px rgba(0, 0, 0, 0.4),
+        0 0 20px rgba(255, 200, 0, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+    }
+    .status-warn::before {
+      background: linear-gradient(90deg, var(--warning-yellow), #ffaa00) !important;
+      opacity: 1 !important;
+      box-shadow: 0 0 20px rgba(255, 200, 0, 0.6) !important;
+    }
+
+    .status-off {
+      background: linear-gradient(135deg, rgba(100, 100, 100, 0.12), rgba(80, 80, 80, 0.08)) !important;
+      border-color: rgba(150, 150, 150, 0.3) !important;
+      box-shadow: 
+        0 8px 32px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+    }
+    .status-off::before {
+      background: linear-gradient(90deg, #888, #aaa) !important;
+      opacity: 1 !important;
+    }
+
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .status-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #888;
+      animation: pulse 2s infinite;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .status-dot.online {
+      background: var(--success-green);
+      box-shadow: 
+        0 0 12px rgba(0, 255, 150, 0.8),
+        0 0 24px rgba(0, 255, 150, 0.4);
+    }
+
+    .status-dot.offline {
+      background: var(--danger-red);
+      box-shadow: 
+        0 0 12px rgba(255, 50, 50, 0.8),
+        0 0 24px rgba(255, 50, 50, 0.4);
+    }
+
+    @keyframes pulse {
+      0%, 100% { 
+        opacity: 1;
+        transform: scale(1);
+      }
+      50% { 
+        opacity: 0.6;
+        transform: scale(1.1);
+      }
+    }
+
+    footer {
+      text-align: center;
+      padding: 40px 20px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      margin-top: 80px;
+      background: rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(20px);
+      position: relative;
+      z-index: 1;
+    }
+
+    .unit {
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-left: 8px;
+      opacity: 0.8;
+    }
+
+    @keyframes fadeInDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+      main {
+        grid-template-columns: 1fr;
+        gap: 24px;
+        padding: 16px;
+      }
+
+      .card {
+        padding: 24px;
+      }
+
+      header {
+        padding: 30px 20px;
+      }
+
+      .graph-container {
+        height: 250px;
+      }
+    }
+
+    /* Smooth scrolling */
+    html {
+      scroll-behavior: smooth;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>EduQuiet — Live Classroom Dashboard</h1>
+    <p class="muted">Smart IoT Classroom Noise Monitoring System</p>
+  </header>
+
+  <main>
+    <div class="card" id="noiseCard">
+      <h2>Noise Level</h2>
+      <div>
+        <span id="noiseLevel" class="value">0.00</span>
+        <span class="unit">dB</span>
+      </div>
+      <div class="graph-container">
+        <div class="live-indicator">
+          <span class="live-dot"></span>
+          <span>LIVE</span>
+        </div>
+        <canvas id="noiseChart"></canvas>
+      </div>
+      <p class="muted" id="noiseAlert" style="margin-top: 12px;">Real-time INMP441 noise monitoring</p>
+    </div>
+
+    <div class="card" id="statusCard">
+      <h2>System Status</h2>
+      <div id="systemStatus" class="value">Loading...</div>
+      <div class="status-indicator">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText" class="muted">Checking connection...</span>
+      </div>
+    </div>
+
+    <div class="card" id="facultyCard">
+      <h2>Faculty</h2>
+      <div id="facultyName" class="value">Loading...</div>
+      <p class="muted">Authenticated RFID UID</p>
+    </div>
+  </main>
+
+  <footer>EduQuiet Dashboard © 2025 | Designed for Smart Learning Spaces</footer>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAvYOoiKGv4NP5HUlgSvfr3uGgXaBdCb2w",
+      authDomain: "eduiot-eduquiet.firebaseapp.com",
+      databaseURL: "https://eduiot-eduquiet-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "eduiot-eduquiet",
+      storageBucket: "eduiot-eduquiet.firebasestorage.app",
+      messagingSenderId: "288711637157",
+      appId: "1:288711637157:web:36a16b1aec16ade09c354c",
+      measurementId: "G-ZN54E75Y12"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const noiseRef = ref(db, "EduQuiet/current/noiseLevel");
+    const statusRef = ref(db, "EduQuiet/current/status");
+    const facultyRef = ref(db, "EduQuiet/current/faculty");
+    const alertRef = ref(db, "EduQuiet/current/alert"); // Alert status from ESP32
+    const lastUpdateRef = ref(db, "EduQuiet/lastUpdate"); // Use presence heartbeat
+    const timestampRef = ref(db, "EduQuiet/current/timestamp"); // Backup timestamp
+
+    const NOISE_THRESHOLD = 200; // Updated to match ESP32 threshold
+    const CONNECTION_TIMEOUT = 20000; // 20 seconds timeout (increased for stability)
+    let noiseValue = 0;
+    let lastUpdateTime = 0; // ESP32 millis() value
+    let lastReceivedTime = 0; // Local timestamp when we last received an update
+    let prevUpdateTime = 0;
+    let isESP32Connected = false;
+    let currentStatus = "DISABLED";
+    let lastConnectionState = null; // Track last connection state to prevent flickering
+
+    const noiseLevelElem = document.getElementById("noiseLevel");
+    const noiseCard = document.getElementById("noiseCard");
+    const noiseAlert = document.getElementById("noiseAlert");
+    const statusCard = document.getElementById("statusCard");
+    const statusText = document.getElementById("systemStatus");
+    const statusDot = document.getElementById("statusDot");
+    const statusTextIndicator = document.getElementById("statusText");
+
+    // --- Professional Real-Time Chart.js Setup ---
+    const ctx = document.getElementById("noiseChart").getContext("2d");
+    const chartData = {
+      labels: [],
+      datasets: [{
+        label: 'Noise Level (dB)',
+        data: [],
+        borderColor: '#00e1ff',
+        backgroundColor: 'rgba(0, 225, 255, 0.15)',
+        borderWidth: 2.5,
+        fill: true,
+        tension: 0.5,
+        pointRadius: 0,
+        pointHoverRadius: 2,
+        pointHoverBackgroundColor: '#00e1ff',
+        pointHoverBorderColor: '#00e1ff',
+        pointHoverBorderWidth: 1,
+        borderJoinStyle: 'round',
+        borderCapStyle: 'round'
+      }]
+    };
+
+    const noiseChart = new Chart(ctx, {
+      type: 'line',
+      data: chartData,
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: {
+          duration: 300,
+          easing: 'easeOutQuart'
+        },
+        plugins: {
+          legend: {
+            display: false
+          },
+          tooltip: {
+            enabled: true,
+            backgroundColor: 'rgba(0, 0, 0, 0.85)',
+            titleColor: '#00e1ff',
+            bodyColor: '#ffffff',
+            borderColor: '#00e1ff',
+            borderWidth: 1.5,
+            padding: 14,
+            displayColors: false,
+            cornerRadius: 8,
+            callbacks: {
+              label: function(context) {
+                return 'Noise: ' + context.parsed.y.toFixed(2) + ' dB';
+              },
+              title: function(context) {
+                return 'Time: ' + context[0].label;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: {
+              color: 'rgba(255, 255, 255, 0.06)',
+              drawBorder: false,
+              lineWidth: 1
+            },
+            ticks: {
+              color: '#a2adc2',
+              font: {
+                size: 10,
+                weight: '500'
+              },
+              maxTicksLimit: 10,
+              maxRotation: 0,
+              autoSkip: true
+            }
+          },
+          y: {
+            grid: {
+              color: 'rgba(255, 255, 255, 0.06)',
+              drawBorder: false,
+              lineWidth: 1
+            },
+            ticks: {
+              color: '#a2adc2',
+              font: {
+                size: 10,
+                weight: '500'
+              },
+              callback: function(value) {
+                return value.toFixed(1);
+              }
+            },
+            beginAtZero: true
+            // Auto-scaling for new noise level calculation (rms/10000, threshold = 200)
+          }
+        },
+        interaction: {
+          intersect: false,
+          mode: 'index'
+        },
+        elements: {
+          point: {
+            hoverRadius: 2
+          }
+        }
+      }
+    });
+
+    // Real-time chart update with more data points
+    const maxDataPoints = 100; // Increased for smoother real-time visualization
+    let lastChartUpdate = 0;
+    const chartUpdateInterval = 100; // Update chart every 100ms for smooth animation
+    
+    function updateChart(value) {
+      const now = Date.now();
+      const currentTime = new Date();
+      const timeLabel = currentTime.getHours().toString().padStart(2, '0') + ':' + 
+                       currentTime.getMinutes().toString().padStart(2, '0') + ':' + 
+                       currentTime.getSeconds().toString().padStart(2, '0');
+      
+      // Add new data point
+      chartData.labels.push(timeLabel);
+      chartData.datasets[0].data.push(value);
+
+      // Remove oldest data points if exceeding max
+      if (chartData.labels.length > maxDataPoints) {
+        chartData.labels.shift();
+        chartData.datasets[0].data.shift();
+      }
+
+      // Keep plot color constant (always blue) - alerts shown via card color
+      chartData.datasets[0].borderColor = '#00e1ff';
+      chartData.datasets[0].backgroundColor = 'rgba(0, 225, 255, 0.15)';
+
+      // Throttle chart updates for smooth real-time rendering
+      if (now - lastChartUpdate >= chartUpdateInterval) {
+        noiseChart.update('active');
+        lastChartUpdate = now;
+      } else {
+        // Still update data, but skip animation for very frequent updates
+        noiseChart.update('none');
+      }
+    }
+
+
+    // Update ESP32 connection status
+    function updateESP32Status(connected) {
+      // Only update if the state actually changed
+      if (lastConnectionState === connected) {
+        return; // No change, skip update to prevent flickering
+      }
+      
+      lastConnectionState = connected;
+      isESP32Connected = connected;
+      
+      if (!connected) {
+        // ESP32 is powered off
+        statusText.innerText = "POWERED OFF";
+        statusCard.classList.remove("status-good", "status-warn", "status-alert");
+        statusCard.classList.add("status-off");
+        statusDot.classList.remove("online");
+        statusDot.classList.add("offline");
+        statusTextIndicator.innerText = "ESP32 is not connected";
+        
+        // Reset noise level to 0.0 when ESP32 is powered off
+        noiseValue = 0;
+        noiseLevelElem.innerText = "0.00";
+        updateChart(0);
+        noiseCard.classList.remove("status-alert");
+        noiseAlert.innerText = "Real-time INMP441 noise monitoring";
+      } else {
+        // ESP32 is connected
+        statusDot.classList.remove("offline");
+        statusDot.classList.add("online");
+        statusTextIndicator.innerText = "ESP32 is online";
+        updateStatusDisplay();
+      }
+    }
+
+    // Update status display based on current status
+    function updateStatusDisplay() {
+      if (!isESP32Connected) return;
+
+      const status = currentStatus.toUpperCase();
+      statusText.innerText = status;
+
+      statusCard.classList.remove("status-good", "status-warn", "status-alert", "status-off");
+      
+      if (status === "ENABLED") {
+        statusCard.classList.add("status-good");
+      } else if (status === "DISABLED") {
+        statusCard.classList.add("status-warn");
+      } else {
+        statusCard.classList.add("status-alert");
+      }
+    }
+
+    // Firebase Listeners - Real-time noise monitoring
+    onValue(noiseRef, snap => {
+      // Only update noise if ESP32 is connected
+      // If disconnected, noise should remain 0.0
+      if (!isESP32Connected) return;
+      
+      const val = snap.val();
+      noiseValue = val ? Number(val) : 0;
+      noiseLevelElem.innerText = noiseValue.toFixed(2);
+
+      // Plot raw real-time noise data
+      updateChart(noiseValue);
+    });
+
+    // Listen to alert status from ESP32
+    onValue(alertRef, snap => {
+      // Only update alert if ESP32 is connected
+      // If disconnected, alert should be cleared (handled in updateESP32Status)
+      if (!isESP32Connected) return;
+      
+      const alertStatus = (snap.val() || "NORMAL").toString().toUpperCase();
+      
+      // Alert by changing card color to red when threshold exceeded
+      if (alertStatus === "ACTIVE") {
+        noiseCard.classList.add("status-alert");
+        noiseAlert.innerText = "⚠️ Noise level too high!";
+      } else {
+        noiseCard.classList.remove("status-alert");
+        noiseAlert.innerText = "Real-time INMP441 noise monitoring";
+      }
+    });
+
+    onValue(statusRef, snap => {
+      const val = (snap.val() || "DISABLED").toString().toUpperCase();
+      currentStatus = val;
+      // Only update status display if ESP32 is connected
+      // If disconnected, status should remain "POWERED OFF"
+      if (isESP32Connected) {
+        updateStatusDisplay();
+      }
+    });
+
+    onValue(facultyRef, snap => {
+      document.getElementById("facultyName").innerText = snap.val() || "Unknown";
+    });
+
+    // Listen to presence heartbeat (lastUpdate from ESP32)
+    onValue(lastUpdateRef, snap => {
+      const newMillis = snap.val() || 0;
+      if (newMillis > 0) {
+        // Check if millis() value changed (ESP32 is alive)
+        if (newMillis !== lastUpdateTime) {
+          lastUpdateTime = newMillis;
+          lastReceivedTime = Date.now(); // Record when we received this update
+          updateESP32Status(true);
+        }
+      }
+    });
+
+    // Also listen to timestamp in current data as backup
+    onValue(timestampRef, snap => {
+      const newMillis = snap.val() || 0;
+      if (newMillis > 0) {
+        // Check if millis() value changed (ESP32 is alive)
+        if (newMillis !== lastUpdateTime) {
+          lastUpdateTime = newMillis;
+          lastReceivedTime = Date.now(); // Record when we received this update
+          updateESP32Status(true);
+        }
+      }
+    });
+
+    // Check if ESP32 is online (powered on and connected)
+    // ESP32 sends millis() every 10 seconds via updatePresence()
+    // We track when we last received an update using local time
+    let connectionCheckInterval = setInterval(() => {
+      const now = Date.now();
+      
+      // If we've never received an update, ESP32 is offline
+      if (!lastReceivedTime || lastReceivedTime === 0) {
+        updateESP32Status(false);
+        return;
+      }
+
+      // Calculate time since last received update
+      const timeSinceLastUpdate = now - lastReceivedTime;
+
+      // If last update was more than CONNECTION_TIMEOUT ago, ESP32 is powered off
+      // ESP32 sends heartbeat every 10 seconds, so 20 seconds timeout is safe
+      if (timeSinceLastUpdate > CONNECTION_TIMEOUT) {
+        updateESP32Status(false);
+      } else {
+        // We have a recent update, ESP32 is connected
+        updateESP32Status(true);
+      }
+    }, 3000); // Check every 3 seconds (slightly less frequent for stability)
+  </script>
+</body>
+</html>
